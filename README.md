@@ -53,6 +53,40 @@ The model can also run in parallel, for that invoke `run_simulation_parallel.sh`
 
 `./run_simulation_parallel.sh "" 4`
 
+# Running on Windows
+
+```powershell
+powershell
+
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+powercfg /setactive SCHEME_MIN   # High performance
+.\run_simulation.ps1
+
+```
+
+I had to add the package `MbedTLS_jll`
+
+```julia
+]
+activate .
+add MbedTLS_jll
+```
+
+Or
+
+```
+julia --project=.
+]
+add MbedTLS_jll
+```
+
+Parallel on windows
+```
+cd C:\Users\ls2236\Projects\sienna_ny
+powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\run_simulation_parallel.ps1
+```
 # Enviroment set up
 
 `config.env` defines the directories used by `./run_simulation.sh`.

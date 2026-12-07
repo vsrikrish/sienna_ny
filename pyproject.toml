@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "genx-downscale",
     "ipykernel>=7.2.0",
     "jupyter>=1.1.1",
     "matplotlib>=3.10.8",
@@ -15,3 +16,10 @@ dependencies = [
     "seaborn>=0.13.2",
     "xarray>=2026.4.0",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.uv.sources]
+genx-downscale = { path = "genx-downscale", editable = true }

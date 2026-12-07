@@ -43,6 +43,10 @@ instantiate
 > [!NOTE]  
 > You can also install python (for post-processing) using `uv sync` (packages are defined in `pyproject.toml`).
 
+The scripts that build a run's inputs from a GenX case (the gas fleet, GenX tie limits) are in the `genx-downscale`
+submodule (https://github.com/vsrikrish/genx-downscale), which `uv sync` installs as the `genx_downscale` package.
+Clone with `git clone --recurse-submodules`, or run `git submodule update --init` in an existing clone.
+
 # How to run
 
 Run the simulation from the project root folder.
@@ -112,9 +116,51 @@ A test run is available at `runs/test_run`. You can create as many runs as you l
     - interval: optimization period 
     - base_power: it's a sienna parameter that scales generators base power (it's usally `100`)
     - load_scaling: coefficients to multiply the load time series files located at `time_series/<CLIMATE_SCENARIO>`. The files are `load_baseline_<YEAR>.csv` `load_resstock_<YEAR>.csv` `load_comstock_<YEAR>.csv` `load_ev_<YEAR>.csv`
-    - interconnect_prices: cost to import energy from neighbour ISOs
+    - interconnect_prices: cost to import energy from neighbour ISOs, in $/MWh, one price per neighboring system (the
+      `interface` column of `config/grid/external_interconnects.csv`: PJM, NEISO, IESO, HQ), the same in every hour.
+      Raise or lower them to test how much the results depend on imports. In `test_run` they are 50 $/MWh, below the
+      hydrogen units' marginal cost (about 178 $/MWh), so the model uses imports, up to the Source caps and
+      transmission limits, before the hydrogen units. The run prints the import prices and the hydrogen units'
+      marginal costs at startup
     - load_shed_penalty: cost applyied to load shedding
     - fuel_price_file: a file with fuel prices. Default: `time_series/fuelPriceWeekly_2023.csv`
+    - Optional keys (with a key missing, the model is upstream sienna_ny's; details in `src/network_options.jl`):
+        - transmission_ratings: `"static"` or `"dynamic"`. Dynamic scales the limits of the internal interfaces and
+          the ratings of the lines that have their own rating (three border lines) by hourly ratios in
+          `interface_ratings_<YEAR>.csv` and `line_ratings_<YEAR>.csv` (in `time_series/<CLIMATE_SCENARIO>`, from
+          `preprocessing/make_ratings.py`)
+        - tie_limits: `"static"` or `"genx"`. `"genx"` sets hourly import and export caps per Source from
+          `tie_limits_<YEAR>.csv` (GenX flows, from `python -m genx_downscale.ties`)
+        - export_price: what an export earns, $/MWh (default 0.01, so the model exports only output it cannot use in
+          NY). The run warns if it is above the cheapest import price, because the model could then import power and
+          export it again for a profit, to the same neighbor or another, up to the Source caps and transmission limits
+        - internal_interface_slack: `false` makes IF_1 to IF_11 hard limits; the import corridors keep their slack
+        - interface_penalty: cost of interface slack in $/MWh. Without it, `load_shed_penalty` is applied to a
+          per-unit slack, so an overload costs `load_shed_penalty / base_power` $/MWh (50 $/MWh in `test_run`)
+        - zonal_shedding: `true` adds a `Shed_<bus>` unit at every load bus at `load_shed_penalty` $/MWh, so load
+          can go unserved inside a zone whose imports a binding interface limits. The Shed_ units appear among the
+          ThermalStandard results
+        - thermal_formulation: `"basic_dispatch"` (default; every thermal unit runs at or above Pmin),
+          `"dispatch_no_min"` (continuous, 0 to Pmax) or `"basic_uc"` (on/off binaries). Use one of the last two with
+          a gas fleet from `python -m genx_downscale.gas`
+        - source_reservation: `false` drops the binary that stops a Source importing and exporting in the same hour
+        - solver (`"gurobi"` or `"highs"`), mip_gap, time_limit, threads
+        - start_step, max_steps: simulate a window of the year (steps of `interval` hours)
+        - price_duals: `true` records balance, branch and interface duals and writes `ptdf.csv` and
+          `interface_branches.csv`; `scripts/nodal_prices.py` turns them into hourly nodal and zonal prices
+
+Besides PowerSimulations' variable files and `optimizer_stats.csv`, each year's results folder holds `branches.csv`,
+`branch_flows.csv`, `zone_flows.csv`, `ties.csv`, `interfaces.csv`, `unserved_by_zone.csv`, `unserved_by_bus.csv`,
+`unserved_summary.csv`, `co2_by_unit.csv`, `co2_hourly_by_zone.csv`, `curtailment_by_unit.csv`,
+`curtailment_hourly.csv`, `curtailment_summary.csv` and `timing.json`, and `shed_units.csv` when `zonal_shedding` is
+true. `scripts/plot_zone_flows.py` draws a week of zone-to-zone flows. Batch scripts for Hopper, the lab's SLURM
+cluster, are in `scripts/hopper/`.
+
+Curtailment is available energy that the model did not use. For wind, utility-scale solar and large hydro, available
+energy is the hourly capacity factor times Pmax, and curtailment is that minus dispatch. Distributed solar and small
+hydro are not dispatched: `FULL_SIMULATION.jl` subtracts them from the bus loads before the optimization. In hours
+when they exceed a zone's gross load, the zone's bus loads are set to 0 and the excess is lost. That loss appears
+with type `behind_meter` in `curtailment_hourly.csv` and `curtailment_summary.csv`.
 
 > [!WARNING]  
 > All time series are normalized before going into the model. For example, if the model is running for the year 2000, it will first normalize all time series to 2019. Thus, it's always 2019 for the model regardless of what year is originally in the input files (This applies for all files in `time_series`).

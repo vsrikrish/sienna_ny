@@ -181,37 +181,28 @@ function _add_thermal(
     return device
 end
 
+# Fuel-price column per zone and fuel, as nygrid2sienna's `_fuel_price_column` (commit cbf9ca0). The earlier version
+# gave zone J the NG_K price and zone K the NG_J price, and priced oil in J and K at the upstate (UPNY) columns.
+function _fuel_price_column(zone, fuel)
+    downstate = zone in ("F", "G", "H", "I", "J", "K")
+    if fuel == "Coal"
+        return "coal_NY"
+    elseif fuel == "Natural Gas"
+        zone in ("F", "G", "H", "I") && return "NG_F2I"
+        zone == "J" && return "NG_J"
+        zone == "K" && return "NG_K"
+        return "NG_A2E"
+    elseif fuel == "Fuel Oil 2" || fuel == "Kerosene"
+        return downstate ? "FO2_DSNY" : "FO2_UPNY"
+    elseif fuel == "Fuel Oil 6"
+        return downstate ? "FO6_DSNY" : "FO6_UPNY"
+    end
+    error("Undefined fuel type: $fuel")
+end
+
 function _add_fuel_cost(heatrate1, heatrate0, zone, fuel, pmin, priceTable)
     heat_rate_curve = LinearCurve(heatrate1, heatrate0)
-    if fuel == "Coal"
-        fuelPrice = priceTable[!, "coal_NY"]
-    elseif fuel == "Natural Gas"
-        fuelPrice = priceTable[!, "NG_A2E"]
-        if zone in ["F", "G", "H", "I"]
-            fuelPrice = priceTable[!, "NG_F2I"]
-        end
-        if zone == "K"
-            fuelPrice = priceTable[!, "NG_J"]
-        end
-        if zone == "J"
-            fuelPrice = priceTable[!, "NG_K"]
-        end
-    elseif fuel == "Fuel Oil 2" || fuel == "Kerosene"
-        if zone in ["F", "G", "H", "I"]
-            fuelPrice = priceTable[!, "FO2_DSNY"]
-        else
-            fuelPrice = priceTable[!, "FO2_UPNY"]
-        end
-    elseif fuel == "Fuel Oil 6"
-        if zone in ["F", "G", "H", "I"]
-            fuelPrice = priceTable[!, "FO6_DSNY"]
-        else
-            fuelPrice = priceTable[!, "FO6_UPNY"]
-        end
-    else
-        error("Error: Undefined fuel type!")
-    end
-    return heat_rate_curve, fuelPrice
+    return heat_rate_curve, priceTable[!, _fuel_price_column(zone, fuel)]
 end
 
 function _add_nuclear(

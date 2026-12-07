@@ -1,0 +1,3 @@
+bus_id,name,power_mw,zone,energy_mwh
+54,PumpedHydro_ZoneA,240.0,A,3720.0
+40,PumpedHydro_ZoneF,1166.7,F,18083.8

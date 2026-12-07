@@ -1,0 +1,72 @@
+pool,group,genx_mw,written_mw,difference_mw,note
+A,battery,859.2,859.2,-0.0,
+A,biomass,24.9,0.0,-24.9,not modelled in sienna_ny
+A,distributed_solar,720.0,720.0,0.0,
+A,flexible_demand,136.6,0.0,-136.6,not modelled in sienna_ny
+A,hydro,2436.0,2436.0,0.0,
+A,natural_gas,84.5,46.1,-38.4,
+A,pumped_hydro,240.0,240.0,0.0,
+A,utility_solar,5821.5,5821.5,-0.0,
+A,wind,2041.8,2041.8,-0.0,
+B,battery,864.5,864.5,-0.0,
+B,biomass,6.3,0.0,-6.3,not modelled in sienna_ny
+B,distributed_solar,925.0,925.0,0.0,
+B,flexible_demand,71.1,0.0,-71.1,not modelled in sienna_ny
+B,hydro,318.1,318.1,0.0,
+B,natural_gas,16.2,0.0,-16.2,
+B,nuclear,581.3,581.3,-0.0,
+B,utility_solar,1664.0,1664.0,-0.0,
+B,wind,565.0,565.0,-0.0,
+C&E,battery,911.2,911.2,-0.0,
+C&E,biomass,53.9,0.0,-53.9,not modelled in sienna_ny
+C&E,distributed_solar,2723.0,2723.0,0.0,
+C&E,flexible_demand,200.0,0.0,-200.0,not modelled in sienna_ny
+C&E,hydro,339.1,339.1,0.0,
+C&E,natural_gas,1700.1,1667.9,-32.2,
+C&E,nuclear,2777.0,2777.0,-0.0,
+C&E,utility_solar,4531.5,4531.5,-0.0,
+C&E,wind,2556.4,2556.4,-0.0,
+D,battery,400.4,400.4,-0.0,
+D,biomass,3.9,0.0,-3.9,not modelled in sienna_ny
+D,distributed_solar,205.0,205.0,0.0,
+D,flexible_demand,11.4,0.0,-11.4,not modelled in sienna_ny
+D,hydro,838.5,838.5,0.0,
+D,natural_gas,9.7,0.0,-9.7,
+D,utility_solar,1411.0,1411.0,-0.0,
+D,wind,2922.5,2922.5,-0.0,
+F,battery,602.2,602.2,-0.0,
+F,biomass,7.8,0.0,-7.8,not modelled in sienna_ny
+F,distributed_solar,1193.0,1193.0,0.0,
+F,flexible_demand,120.8,0.0,-120.8,not modelled in sienna_ny
+F,hydro,381.0,381.0,0.0,
+F,hydrogen,139.5,139.5,-0.0,
+F,natural_gas,3507.1,3791.0,283.9,
+F,nuclear,28.3,28.3,0.0,
+F,pumped_hydro,1166.7,1166.7,0.0,
+F,utility_solar,6416.1,6416.1,-0.0,
+F,wind,459.0,459.0,-0.0,
+G-I,battery,598.8,598.8,-0.0,
+G-I,biomass,22.7,0.0,-22.7,not modelled in sienna_ny
+G-I,distributed_solar,1234.0,1234.0,0.0,
+G-I,flexible_demand,217.4,0.0,-217.4,not modelled in sienna_ny
+G-I,hydro,28.0,28.0,0.0,
+G-I,hydrogen,1649.6,1649.6,-0.0,
+G-I,natural_gas,833.9,723.0,-110.9,
+G-I,nuclear,3014.8,3014.8,0.0,
+G-I,utility_solar,795.9,795.9,-0.0,
+G-I,wind,51.2,51.2,0.0,
+J,battery,1028.8,1028.8,-0.0,
+J,distributed_solar,761.0,761.0,0.0,
+J,flexible_demand,233.9,0.0,-233.9,not modelled in sienna_ny
+J,hydrogen,5973.3,5973.3,-0.0,
+J,natural_gas,3814.7,3463.0,-351.7,
+J,utility_solar,1.0,1.0,0.0,
+J,wind,6048.7,6048.7,0.0,
+K,battery,735.1,735.1,-0.0,
+K,biomass,51.1,0.0,-51.1,not modelled in sienna_ny
+K,distributed_solar,1210.0,1210.0,0.0,
+K,flexible_demand,227.5,0.0,-227.5,not modelled in sienna_ny
+K,hydrogen,3107.8,3107.8,-0.0,
+K,natural_gas,868.7,830.0,-38.7,
+K,nuclear,254.7,254.7,0.0,
+K,utility_solar,85.7,85.7,0.0,

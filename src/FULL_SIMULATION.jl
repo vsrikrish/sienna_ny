@@ -1,7 +1,7 @@
 # src/run_year.jl
 using CSV, DataFrames, Dates, JSON, Statistics, TimeSeries
 using InfrastructureSystems, PowerSystems, PowerSimulations
-using JuMP, Gurobi, StorageSystemsSimulations, HydroPowerSimulations
+using JuMP, StorageSystemsSimulations, HydroPowerSimulations   # the solver package is loaded below, from "solver"
 
 const PSY = PowerSystems
 const PSI = PowerSimulations
@@ -10,6 +10,7 @@ const IS  = InfrastructureSystems
 ENV["SIENNA_RANDOM_SEED"] = "12345"
 
 include(joinpath(@__DIR__, "parsing_utils.jl"))
+include(joinpath(@__DIR__, "network_options.jl"))
 include(joinpath(@__DIR__, "post_process.jl"))
 
 
@@ -72,6 +73,45 @@ load_shed_penalty = config["load_shed_penalty"]
 length(ARGS) >= 2 || error("Usage: julia FULL_SIMULATION.jl <config_path> <sim_year>")
 sim_year = parse(Int, ARGS[2])
 println("Processing year: $(sim_year)")
+
+# Options this fork adds to sienna_ny (described in src/network_options.jl); with a key missing, the model is
+# upstream sienna_ny's.
+transmission_ratings = get(config, "transmission_ratings", "static")
+tie_limits_mode      = get(config, "tie_limits", "static")
+internal_slack       = get(config, "internal_interface_slack", true)
+interface_penalty    = get(config, "interface_penalty", nothing)
+zonal_shedding       = get(config, "zonal_shedding", false)
+thermal_formulation  = get(config, "thermal_formulation", "basic_dispatch")
+source_reservation   = get(config, "source_reservation", true)
+solver_name          = lowercase(get(config, "solver", "gurobi"))
+mip_gap              = Float64(get(config, "mip_gap", 1e-2))
+time_limit           = Float64(get(config, "time_limit", 10000.0))
+solver_threads       = get(config, "threads", nothing)
+start_step           = Int(get(config, "start_step", 1))
+max_steps            = get(config, "max_steps", nothing)
+price_duals          = get(config, "price_duals", false)
+export_price         = get(config, "export_price", 0.01)
+
+transmission_ratings in ("static", "dynamic") || error("transmission_ratings must be \"static\" or \"dynamic\"")
+export_price isa Real && export_price >= 0 || error("export_price must be a non-negative number (\$/MWh)")
+tie_limits_mode in ("static", "genx") || error("tie_limits must be \"static\" or \"genx\"")
+haskey(THERMAL_FORMULATIONS, thermal_formulation) ||
+    error("thermal_formulation must be one of $(sort(collect(keys(THERMAL_FORMULATIONS))))")
+if !internal_slack && !zonal_shedding
+    @warn "Hard internal interfaces without zonal_shedding: load behind a binding interface can only go unserved " *
+          "through the reference-bus slack, whose injection would have to cross the same interface, so steps may be " *
+          "infeasible."
+end
+println("Options: ratings=$(transmission_ratings), ties=$(tie_limits_mode), internal interface slack=$(internal_slack), " *
+        "zonal shedding=$(zonal_shedding), thermal=$(thermal_formulation), solver=$(solver_name)")
+
+if solver_name == "gurobi"
+    using Gurobi
+elseif solver_name == "highs"
+    using HiGHS
+else
+    error("solver must be \"gurobi\" or \"highs\"")
+end
 
 ###############################################################################
 # Load static data (same across all years)
@@ -187,21 +227,25 @@ end
 # --- External interconnects (sources + corridor interface caps) ---
 df_ext = CSV.read(joinpath(grid_dir, "external_interconnects.csv"), DataFrame)
 
-# Per-row Source components (injection caps at each bus)
+# Per-row Source components (injection caps at each bus).
+# The caps in MW are enforced by the offer curves' breakpoints. active_power_limits is given the same MW numbers on a
+# 100 MVA device base, so it reads as 100 x the cap and doesn't bind; source_static keeps the caps in MW.
+source_static = DataFrame(source="Source_" .* string.(df_ext.name) .* "_" .* string.(df_ext.bus_id),
+                          import_mw=Float64.(df_ext.if_max_mw), export_mw=-Float64.(df_ext.if_min_mw))
+# Imports cost interconnect_prices[ic.interface] $/MWh (a negative price is set to 0); exports earn export_price
+# $/MWh, which PSI subtracts from the objective.
 for ic in eachrow(df_ext)
     bus = first(get_components(x -> PSY.get_number(x) == ic.bus_id, Bus, sys))
-    price = config["interconnect_prices"][ic.interface]
+    price = max(Float64(config["interconnect_prices"][ic.interface]), 0.0)
 
     import_mw =  ic.if_max_mw
-    #REMOVING EXPORTS ENTERELY
     export_mw = -ic.if_min_mw
 
     import_curve = PSY.CostCurve(
-        value_curve=PSY.PiecewiseIncrementalCurve(0.0, [0.0, import_mw], [max(price, 0.0)])
+        value_curve=PSY.PiecewiseIncrementalCurve(0.0, [0.0, import_mw], [price])
     )
     export_curve = PSY.CostCurve(
-        #value_curve=PSY.PiecewiseIncrementalCurve(0.0, [0.0, export_mw], [max(price, 0.0)])
-        value_curve=PSY.PiecewiseIncrementalCurve(0.0, [0.0, export_mw], [0.01])
+        value_curve=PSY.PiecewiseIncrementalCurve(0.0, [0.0, export_mw], [Float64(export_price)])
     )
 
     op_cost = PSY.ImportExportCost(;
@@ -221,6 +265,18 @@ for ic in eachrow(df_ext)
     )
     PSY.add_component!(sys, source)
     println("  Added Source_$(ic.name)_$(ic.bus_id): import=$(import_mw) MW, export=$(export_mw) MW")
+end
+let import_price = Dict(a => max(Float64(config["interconnect_prices"][a]), 0.0) for a in unique(string.(df_ext.interface))),
+    h2_mc = Float64.(df_hydrogen.hydrogen_heat_rate .* df_hydrogen.hydrogen_fuel_price)
+    h2 = isempty(h2_mc) ? "no hydrogen units" :
+         "hydrogen marginal cost $(round(minimum(h2_mc); digits=1)) to $(round(maximum(h2_mc); digits=1)) \$/MWh"
+    println("  Import prices (\$/MWh): ", join(["$(a) $(p)" for (a, p) in sort(collect(import_price))], ", "),
+            "; exports earn $(export_price) \$/MWh; $(h2)")
+    # An export that earns more than an import costs lets the model import power and export it again for a profit,
+    # to the same neighbor or another, up to the Source caps and transmission limits.
+    export_price > minimum(values(import_price)) &&
+        @warn "export_price ($(export_price) \$/MWh) is above the cheapest import price " *
+              "($(minimum(values(import_price))) \$/MWh), so the model can import and re-export power for profit."
 end
 
 # Aggregate corridor TransmissionInterface per unique `interface` (sum of per-row limits,
@@ -247,11 +303,17 @@ for (iface, branches) in iface_branches
 end
 
 
-# Set violation penalty on all interfaces so slacks are not free
+# Set violation penalty on all interfaces so slacks are not free.
+# PSI adds violation_penalty x slack to the objective with the slack in per-unit of the system base, while it scales
+# generator costs given in $/MWh by base_power. A penalty P therefore costs P / base_power $/MWh of slack: the default
+# (interface_penalty unset, so load_shed_penalty) makes an interface overload cost load_shed_penalty / base_power
+# $/MWh. The "interface_penalty" option is in $/MWh and is converted here.
+violation_penalty = interface_penalty === nothing ? load_shed_penalty : interface_penalty * base_power
 for iface in PSY.get_components(PSY.TransmissionInterface, sys)
-    PSY.set_violation_penalty!(iface, load_shed_penalty)
+    PSY.set_violation_penalty!(iface, violation_penalty)
 end
-println("Set violation_penalty=$(load_shed_penalty) on $(length(collect(PSY.get_components(PSY.TransmissionInterface, sys)))) interfaces")
+println("Set violation_penalty=$(violation_penalty) (an interface slack costs $(violation_penalty / base_power) \$/MWh) " *
+        "on $(length(collect(PSY.get_components(PSY.TransmissionInterface, sys)))) interfaces")
 
 # Thermal generators (no time series yet)
 println("Building thermal generators...")
@@ -269,6 +331,11 @@ for gen in eachrow(df_thermal)
         ramp_rate=ramp_rate, pm=pm)
 end
 println("  Added $(nrow(df_thermal)) thermal generators")
+if thermal_formulation == "basic_dispatch" && nrow(df_thermal) > 0 && sum(df_thermal.Pmin) > 0
+    @warn "ThermalBasicDispatch holds every unit at or above Pmin in every hour: the units of thermal_config.csv " *
+          "must run at $(round(sum(df_thermal.Pmin); digits=0)) MW in total. Set \"thermal_formulation\" to " *
+          "\"dispatch_no_min\" or \"basic_uc\" to let them turn off."
+end
 
 
 # --- Large hydro: build + attach TS ---
@@ -333,6 +400,14 @@ for hg in eachrow(df_hydrogen)
     #println("  Added $(hg.name): $(hg.pmax) MW, pmin=$(round(hg.pmin; digits=1)) MW, ramp=$(round(ramp_rate; digits=1)) MW/h @ \$$(round(hg.hydrogen_heat_rate * hydrogen_fuel_price; digits=1))/MWh")
 end
 
+# Fuel-burning units for the CO2 outputs (heat rates in MMBtu/MWh and MMBtu/h; hydrogen has a zero CO2 factor)
+thermal_units = vcat(
+    DataFrame(unit=string.(df_thermal.Name), zone=string.(df_thermal.zone), fuel=string.(df_thermal.FuelType),
+              heat_rate=Float64.(df_thermal.HeatRateLM_1), no_load=Float64.(df_thermal.HeatRateLM_0)),
+    DataFrame(unit=string.(df_hydrogen.name), zone=string.(df_hydrogen.zone), fuel=fill("hydrogen", nrow(df_hydrogen)),
+              heat_rate=Float64.(df_hydrogen.hydrogen_heat_rate), no_load=zeros(nrow(df_hydrogen))),
+)
+
 # Storage (capacity is static; no time series)
 println("Building storage...")
 for sto in eachrow(df_storage)
@@ -392,6 +467,16 @@ for gen in eachrow(df_solar_upv)
 end
 println("  Added $(nrow(df_solar_upv)) solar UPV generators")
 
+# Units whose output the model can curtail, for export_curtailment
+renewable_units = vcat(
+    DataFrame(unit=string.(df_wind.Name), type="wind", zone=string.(df_wind.zone), bus=Int.(df_wind.bus_id),
+              pmax_mw=Float64.(df_wind.Pmax)),
+    DataFrame(unit=string.(df_solar_upv.Name), type="solar_upv", zone=string.(df_solar_upv.zone),
+              bus=Int.(df_solar_upv.bus_id), pmax_mw=Float64.(df_solar_upv.Pmax)),
+    DataFrame(unit=string.(df_hydro_large.Name), type="hydro", zone=string.(df_hydro_large.zone),
+              bus=Int.(df_hydro_large.bus_id), pmax_mw=Float64.(df_hydro_large.Pmax)),
+)
+
 # --- Load (per-component bus buildup + zone-level DPV/small-hydro subtraction) ---
 println("Building composite load...")
 scaling = config["load_scaling"]
@@ -441,6 +526,15 @@ for (b, ts) in bus_load
     ts .-= share .* offset_z[z]
 end
 
+# Step 4 subtracts from each bus a share of its zone's distributed solar and small hydro equal to the bus's share of
+# the zone's gross load, so in hours when that output exceeds the zone's gross load, every bus in the zone goes
+# negative. Step 5 clamps them at 0, dropping the excess; export_curtailment reports it as behind_meter curtailment.
+behind_meter = Dict(string(z) => (available=v, dropped=zeros(length(v))) for (z, v) in offset_z)
+for (b, ts) in bus_load
+    z = string(bus_zone[b])
+    haskey(behind_meter, z) && (behind_meter[z].dropped .+= max.(.-ts, 0.0))
+end
+
 # 5. Add to system (clamp ≥ 0)
 for (b, ts) in bus_load
     bus = first(get_components(x -> PSY.get_number(x) == b, Bus, sys))
@@ -452,6 +546,39 @@ println("  Added $(length(bus_load)) loads")
 println("Adding reserves...")
 add_reserves(sys)
 println("  Reserves added")
+
+# --- Zonal shedding: added after the reserves, so the Shed_ units carry none ---
+shed_units = nothing
+if zonal_shedding
+    shed_units = add_shed_units!(sys, bus_load, bus_zone, load_shed_penalty)
+end
+load_zones = sort(unique(collect(values(bus_zone))))
+
+# --- Hourly transmission ratings and tie limits ---
+interface_ratio = nothing
+line_ratio = nothing
+tie_caps = nothing
+internal_interfaces = ["IF_" * string(idx) for idx = 1:nrow(df_iflim)]
+if transmission_ratings == "dynamic"
+    println("Attaching hourly transmission ratings...")
+    f_if = joinpath(ENV["TIMESERIES_DIR"], "interface_ratings_$(sim_year).csv")
+    attach_interface_ratings!(sys, f_if, internal_interfaces)
+    interface_ratio = read_hourly_csv(f_if)
+    f_line = joinpath(ENV["TIMESERIES_DIR"], "line_ratings_$(sim_year).csv")
+    if isfile(f_line)
+        attach_line_ratings!(sys, f_line)
+        line_ratio = read_hourly_csv(f_line)
+    else
+        @warn "No $(f_line): line ratings stay static"
+    end
+end
+if tie_limits_mode == "genx"
+    println("Attaching GenX tie limits...")
+    f_tie = joinpath(ENV["TIMESERIES_DIR"], "tie_limits_$(sim_year).csv")
+    attach_tie_limits!(sys, f_tie, source_static)
+    tie_caps = read_hourly_csv(f_tie)
+end
+PSY.set_units_base_system!(sys, UnitSystem.SYSTEM_BASE)
 
 #
 ##
@@ -496,34 +623,50 @@ println("  Reserves added")
 year_output_dir = joinpath(output_dir, string(sim_year))
 mkpath(year_output_dir)
 
-solver = optimizer_with_attributes(
-    Gurobi.Optimizer,
-    "TimeLimit"   => 10000.0,
-    "OutputFlag"  => 1,
-    "LogToConsole" => 0,
-    #"DualReductions"  => 0,   # ← disambiguates infeas vs unbounded
-    #"LogFile"     => joinpath(year_output_dir, "gurobi.log"),
-    "MIPGap"      => 1e-2,
-)
+solver = if solver_name == "gurobi"
+    optimizer_with_attributes(
+        Gurobi.Optimizer,
+        "TimeLimit"   => time_limit,
+        "OutputFlag"  => 1,
+        "LogToConsole" => 0,
+        #"DualReductions"  => 0,   # ← disambiguates infeas vs unbounded
+        #"LogFile"     => joinpath(year_output_dir, "gurobi.log"),
+        "MIPGap"      => mip_gap,
+        (solver_threads === nothing ? () : ("Threads" => Int(solver_threads),))...,
+    )
+else
+    optimizer_with_attributes(
+        HiGHS.Optimizer,
+        "time_limit"  => time_limit,
+        "mip_rel_gap" => mip_gap,
+        "output_flag" => false,
+        (solver_threads === nothing ? () : ("threads" => Int(solver_threads),))...,
+    )
+end
 
 
 PSY.transform_single_time_series!(sys, Hour(horizon), Hour(interval))
 
+ptdf = PTDF(sys)
 template_uc = PSI.template_unit_commitment(;
-    network=NetworkModel(PSI.PTDFPowerModel, use_slacks=true, PTDF_matrix=PTDF(sys)),
+    network=NetworkModel(PSI.PTDFPowerModel, use_slacks=true, PTDF_matrix=ptdf,
+                         duals=price_duals ? [CopperPlateBalanceConstraint] : DataType[]),
 )
 
-set_device_model!(template_uc, ThermalStandard, ThermalBasicDispatch)
-set_device_model!(template_uc, PSY.Source, ImportExportSourceModel)
+branch_duals = price_duals ? [FlowRateConstraint] : DataType[]
+set_device_model!(template_uc, ThermalStandard, THERMAL_FORMULATIONS[thermal_formulation])
+set_device_model!(template_uc, DeviceModel(PSY.Source, ImportExportSourceModel;
+                                           attributes=Dict{String, Any}("reservation" => source_reservation)))
 set_device_model!(template_uc, StandardLoad, StaticPowerLoad)
 set_device_model!(template_uc, EnergyReservoirStorage, StorageDispatchWithReserves)
-set_device_model!(template_uc, Transformer2W, StaticBranch)
-set_device_model!(template_uc, Line, StaticBranch)
+set_device_model!(template_uc, DeviceModel(Transformer2W, StaticBranch; duals=branch_duals))
+set_device_model!(template_uc, DeviceModel(Line, StaticBranch; duals=branch_duals))
 #set_device_model!(template_uc, TwoTerminalGenericHVDCLine, HVDCTwoTerminalLossless)
 set_device_model!(template_uc, RenewableDispatch, RenewableFullDispatch)
 set_device_model!(template_uc, HydroDispatch, HydroDispatchRunOfRiver)
-set_service_model!(template_uc,
-    ServiceModel(TransmissionInterface, ConstantMaxInterfaceFlow; use_slacks=true))
+# One model per interface, so the internal interfaces and the corridors can differ in slack and formulation
+set_interface_models!(template_uc, sys; dynamic=transmission_ratings == "dynamic",
+                      internal_slack=internal_slack, duals=price_duals)
 set_service_model!(template_uc,
     ServiceModel(VariableReserve{ReserveUp}, RangeReserve; use_slacks=true))
 
@@ -546,7 +689,11 @@ models = SimulationModels(
 
 sequence = SimulationSequence(models=models, ini_cond_chronology=InterProblemChronology())
 
-steps = floor(Int, (8760 - horizon) / interval) + 1
+total_steps = floor(Int, (8760 - horizon) / interval) + 1
+1 <= start_step <= total_steps || error("start_step must lie in 1:$(total_steps)")
+steps = total_steps - start_step + 1
+max_steps === nothing || (steps = min(steps, Int(max_steps)))
+initial_time = first(TIMESTAMPS_2019) + Hour((start_step - 1) * interval)
 
 sim = Simulation(
     name="$(run_name)_$(sim_year)",
@@ -554,18 +701,22 @@ sim = Simulation(
     models=models,
     sequence=sequence,
     simulation_folder=year_output_dir,
+    initial_time=initial_time,
 )
 
 ###############################################################################
 # Build and execute
 ###############################################################################
-println("Building simulation for year $(sim_year) ($(steps) steps, $(horizon)h horizon)...")
-build!(sim, serialize=true)
+println("Building simulation for year $(sim_year) ($(steps) steps from $(initial_time), $(horizon)h horizon)...")
+build_status = nothing
+build_seconds = @elapsed (build_status = build!(sim, serialize=true))
+println("  Build status $(build_status) in $(round(build_seconds; digits=1)) s")
 uc_model = first(PSI.get_decision_models(models))
 serialize_optimization_model(uc_model)
 println("JuMP model serialized to $(PSI.get_output_dir(uc_model))")
 println("Executing simulation...")
-execute!(sim, enable_progress_bar=true)
+execute_seconds = @elapsed execute!(sim, enable_progress_bar=true)
+println("  Executed in $(round(execute_seconds; digits=1)) s")
 
 
 ###############################################################################
@@ -586,6 +737,29 @@ optimizer_stats = PSI.read_optimizer_stats(results_uc)
 CSV.write(joinpath(results_path, "optimizer_stats.csv"), optimizer_stats)
 total_objective = sum(optimizer_stats.objective_value)
 println("Total simulation objective value: $(round(total_objective; digits=2))")
+
+export_network_flows(results_uc, sys, results_path;
+    interface_ratio=interface_ratio, line_ratio=line_ratio, tie_caps=tie_caps, tie_static=source_static,
+    shed_units=shed_units, load_zones=load_zones, thermal_units=thermal_units)
+export_curtailment(results_uc, results_path; renewable_units=renewable_units, behind_meter=behind_meter)
+shed_units === nothing || CSV.write(joinpath(results_path, "shed_units.csv"), shed_units)
+price_duals && write_price_inputs(ptdf, sys, results_path)
+
+open(joinpath(results_path, "timing.json"), "w") do io
+    JSON.print(io, Dict(
+        "year" => sim_year, "steps" => steps, "start_step" => start_step, "horizon_h" => horizon,
+        "interval_h" => interval, "solver" => solver_name, "mip_gap" => mip_gap,
+        "build_seconds" => build_seconds, "execute_seconds" => execute_seconds,
+        "solve_seconds_total" => sum(optimizer_stats.solve_time),
+        "objective_total" => total_objective,
+        "options" => Dict("transmission_ratings" => transmission_ratings, "tie_limits" => tie_limits_mode,
+                          "internal_interface_slack" => internal_slack, "interface_penalty" => interface_penalty,
+                          "zonal_shedding" => zonal_shedding, "thermal_formulation" => thermal_formulation,
+                          "source_reservation" => source_reservation, "price_duals" => price_duals,
+                          "interconnect_prices" => config["interconnect_prices"], "export_price" => export_price),
+    ), 2)
+end
+println("Timing written to $(joinpath(results_path, "timing.json"))")
 
 println("\nSimulation complete!")
 println("  Year:         $(sim_year)")

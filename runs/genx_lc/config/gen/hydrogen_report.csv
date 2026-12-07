@@ -1,0 +1,5 @@
+pool,technology,hydrogen_mw,sited_at,plants,plant_mw,plant_heat_rate
+F,hydrogen_hframe_cc_retrofitngcc_moderate_0,139.52,sampled gas units,Castleton Energy Center; EMPIRE_CC_2,405.00,7.17
+G-I,hydrogen_hframe_cc_retrofitngcc_moderate_0,1649.57,retired gas units,Bowline 1; Bowline 2; Danskammer 1; Danskammer 2; Danskammer 3; Danskammer 4; Hillburn GT; Shoemaker GT,1822.00,9.22
+J,hydrogen_hframe_cc_retrofitngcc_moderate_0,5973.27,retired gas units,Arthur Kill Cogen; Arthur Kill ST 2; Arthur Kill ST 3; Astoria 2; Astoria GT 01; Ravenswood 01,1086.70,9.15
+K,hydrogen_hframe_cc_retrofitngcc_moderate_0,3107.80,retired gas units,Barrett 03; Barrett 04; Barrett 05; Barrett 06; Barrett 08; Barrett 09; Barrett 10; Barrett 11; Barrett 12; Barrett GT 01; Barrett GT 02; Barrett ST 01; Barrett ST 02; Bethpage; Bethpage GT4; Brentwood; Far Rockaway GT1; Flynn; Glenwood GT 04; Glenwood GT 05; Nassau Energy Corporation; Northport 1; Northport 2; Northport 3; Northport 4; Stony Brook   (BTM:NG),2908.20,10.39

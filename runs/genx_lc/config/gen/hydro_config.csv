@@ -1,0 +1,7 @@
+plant,latitude,longitude,zone,bus_id,Name,Pmax,is_small
+Robert Moses Niagara,43.1422,-79.0402,A,55,hydro_00,2436.0,False
+Rochester 5,43.1763,-77.6282,B,53,hydro_01,318.1,True
+Bennetts Bridge,43.5445,-75.9195,C,50,hydro_02,339.1,True
+Robert Moses - St. Lawrence,45.0065,-74.7949,D,48,hydro_03,838.5,False
+Spier Falls,43.2346,-73.7574,F,42,hydro_04,381.0,True
+Neversink,41.82601,-74.63942,G,73,hydro_05,28.0,True

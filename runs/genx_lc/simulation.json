@@ -1,0 +1,20 @@
+{
+  "_comment": "GenX least-cost case (inputs_p3_base Iter 0), downscaled with genx-downscale; wind and solar series borrowed from test_run sites (genx_downscale.series) until weather-based series exist",
+  "sim_years": 1983,
+  "horizon": 48,
+  "interval": 24,
+  "base_power": 100,
+  "load_scaling": {"base":1.1014 ,"res":0.0760,"com":0.1000,"ev":0.2166},
+  "interconnect_prices": {"PJM":50.0,"NEISO":50.0,"IESO":50.0,"HQ":50.0},
+  "load_shed_penalty": 5000,
+  "fuel_price_file": "time_series/fuelPriceWeekly_2023.csv",
+  "transmission_ratings": "static",
+  "tie_limits": "genx",
+  "internal_interface_slack": false,
+  "interface_penalty": 5000,
+  "zonal_shedding": true,
+  "thermal_formulation": "dispatch_no_min",
+  "source_reservation": false,
+  "solver": "highs",
+  "mip_gap": 1e-4
+}

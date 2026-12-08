@@ -9,7 +9,7 @@
   "load_shed_penalty": 5000,
   "fuel_price_file": "time_series/fuelPriceWeekly_2023.csv",
   "transmission_ratings": "static",
-  "tie_limits": "genx",
+  "tie_limits": "hourly",
   "internal_interface_slack": false,
   "interface_penalty": 5000,
   "zonal_shedding": true,

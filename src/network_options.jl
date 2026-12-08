@@ -6,8 +6,8 @@
 #                             interface_ratings_<year>.csv scales the limits of IF_1..IF_11 and line_ratings_<year>.csv
 #                             the ratings of the lines that have their own rating (three border lines; both files in
 #                             TIMESERIES_DIR)
-#   tie_limits                "static"* | "genx"    hourly import and export caps per Source from
-#                             genx_downscale.ties (tie_limits_<year>.csv in TIMESERIES_DIR)
+#   tie_limits                "static"* | "hourly"  hourly import and export caps per Source from
+#                             tie_limits_<year>.csv in TIMESERIES_DIR (MW columns <Source>_import, <Source>_export)
 #   internal_interface_slack  true* | false         false makes IF_1..IF_11 hard limits (corridors keep slack)
 #   interface_penalty         $/MWh                 cost of an interface slack. Unset: load_shed_penalty applied to a
 #                             per-unit slack, i.e. load_shed_penalty / base_power $/MWh
@@ -87,7 +87,7 @@ end
 """
     attach_tie_limits!(sys, file, static)
 
-Attach hourly import and export caps per Source from GenX flows (MW columns <Source>_import and <Source>_export),
+Attach hourly import and export caps per Source from `file` (MW columns <Source>_import and <Source>_export),
 checked against the static caps in `static` (columns source, import_mw, export_mw: the interconnect table).
 
 PSI multiplies both series by the Source's `active_power_limits.max`, so they are stored as fractions of it. In

@@ -1,0 +1,8 @@
+# The batch image (batch/Dockerfile) needs only the Julia environment, src/ and batch/; runs and series are staged
+# by each job from DATA_ROOT.
+*
+!Project.toml
+!Manifest.toml
+!src/
+!batch/
+batch/**/__pycache__

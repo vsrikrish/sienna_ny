@@ -43,9 +43,11 @@ instantiate
 > [!NOTE]  
 > You can also install python (for post-processing) using `uv sync` (packages are defined in `pyproject.toml`).
 
-The scripts that build a run's inputs from a GenX case (the gas fleet, GenX tie limits) are in the `genx-downscale`
-submodule (https://github.com/vsrikrish/genx-downscale), which `uv sync` installs as the `genx_downscale` package.
-Clone with `git clone --recurse-submodules`, or run `git submodule update --init` in an existing clone.
+The scripts that build a run's inputs from a GenX solution (every generator and storage file, stand-in wind and
+solar series, and GenX tie limits) are in the `genx-downscale` submodule
+([vsrikrish/genx-downscale](https://github.com/vsrikrish/genx-downscale)). Clone with `git clone
+--recurse-submodules`, or run `git submodule update --init` in an existing clone; `uv sync` then installs it as the
+`genx_downscale` package. `runs/genx_lc` was built this way from GenX's least-cost solution (inputs_p3 base study).
 
 # How to run
 
@@ -142,7 +144,7 @@ A test run is available at `runs/test_run`. You can create as many runs as you l
           ThermalStandard results
         - thermal_formulation: `"basic_dispatch"` (default; every thermal unit runs at or above Pmin),
           `"dispatch_no_min"` (continuous, 0 to Pmax) or `"basic_uc"` (on/off binaries). Use one of the last two with
-          a gas fleet from `python -m genx_downscale.gas`
+          a gas fleet from `genx_downscale` (`build` or `gas`)
         - source_reservation: `false` drops the binary that stops a Source importing and exporting in the same hour
         - solver (`"gurobi"` or `"highs"`), mip_gap, time_limit, threads
         - start_step, max_steps: simulate a window of the year (steps of `interval` hours)

@@ -1,0 +1,134 @@
+# AWS Batch for sienna_ny batch jobs: a Spot (or on-demand) compute environment that scales to zero, a job queue and
+# a job definition running the batch image. Inputs and results live in an existing S3 bucket.
+# NOT YET DEPLOYED. Deploy (CloudFormation needs CAPABILITY_IAM for the roles):
+#   aws cloudformation deploy --template-file batch/aws/stack.yaml --stack-name sienna-batch \
+#     --capabilities CAPABILITY_IAM --parameter-overrides Bucket=<bucket> VpcId=<vpc> Subnets=<subnet-a,subnet-b>
+AWSTemplateFormatVersion: "2010-09-09"
+Description: AWS Batch compute environment, queue and job definition for sienna_ny batch jobs
+
+Parameters:
+  Bucket:
+    Type: String
+    Description: existing S3 bucket holding data/ (runs, time_series), manifests/ and results/
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+  Subnets:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: subnets with internet access (the default VPC's public subnets will do)
+  Image:
+    Type: String
+    Default: ghcr.io/vsrikrish/sienna_ny-batch:latest
+  MaxvCpus:
+    Type: Number
+    Default: 256
+    Description: most vCPUs running at once (1 vCPU per job)
+  Pricing:
+    Type: String
+    Default: SPOT
+    AllowedValues: [SPOT, EC2]
+
+Conditions:
+  UseSpot: !Equals [!Ref Pricing, SPOT]
+
+Resources:
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonEC2ContainerServiceforEC2Role
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref InstanceRole]
+
+  JobRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ecs-tasks.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: bucket-access
+          PolicyDocument:
+            Statement:
+              - Effect: Allow
+                Action: [s3:ListBucket]
+                Resource: !Sub arn:aws:s3:::${Bucket}
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource: !Sub arn:aws:s3:::${Bucket}/*
+
+  SecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: sienna batch instances (outbound only)
+      VpcId: !Ref VpcId
+
+  ComputeEnvironment:
+    Type: AWS::Batch::ComputeEnvironment
+    Properties:
+      Type: MANAGED
+      ComputeResources:
+        Type: !Ref Pricing
+        AllocationStrategy: !If [UseSpot, SPOT_PRICE_CAPACITY_OPTIMIZED, BEST_FIT_PROGRESSIVE]
+        MinvCpus: 0
+        MaxvCpus: !Ref MaxvCpus
+        # m7a and r7a: one vCPU per physical core (m6a and r6a have two vCPUs per core, so they are left out).
+        # r7a has 8 GiB per vCPU, so 6 GB jobs fill its cores; m7a has 4 GiB per vCPU, so memory runs out first.
+        InstanceTypes: [m7a, r7a]
+        Subnets: !Ref Subnets
+        SecurityGroupIds: [!Ref SecurityGroup]
+        InstanceRole: !GetAtt InstanceProfile.Arn
+        Ec2Configuration:
+          - ImageType: ECS_AL2023
+
+  JobQueue:
+    Type: AWS::Batch::JobQueue
+    Properties:
+      JobQueueName: sienna-batch
+      Priority: 1
+      ComputeEnvironmentOrder:
+        - Order: 1
+          ComputeEnvironment: !Ref ComputeEnvironment
+
+  JobDefinition:
+    Type: AWS::Batch::JobDefinition
+    Properties:
+      JobDefinitionName: sienna-batch
+      Type: container
+      PlatformCapabilities: [EC2]
+      Parameters:
+        manifest: ""
+      ContainerProperties:
+        Image: !Ref Image
+        JobRoleArn: !GetAtt JobRole.Arn
+        Command: [python3, /opt/sienna_ny/batch/job.py, --manifest, Ref::manifest]
+        ResourceRequirements:
+          - {Type: VCPU, Value: "1"}
+          - {Type: MEMORY, Value: "6144"}
+        Environment:
+          - {Name: SITE, Value: aws}
+          - {Name: SOLVER_DEFAULT, Value: highs}
+          - {Name: SOLVER_THREADS, Value: "1"}
+          - {Name: SCRATCH, Value: /tmp}
+      # Spot reclaims an instance with a "Host EC2 ..." status: retry those; any other failure ends the job
+      RetryStrategy:
+        Attempts: 3
+        EvaluateOnExit:
+          - {OnStatusReason: "Host EC2*", Action: RETRY}
+          - {OnReason: "*", Action: EXIT}
+      Timeout:
+        AttemptDurationSeconds: 21600
+
+Outputs:
+  JobQueue:
+    Value: !Ref JobQueue
+  JobDefinition:
+    Value: !Ref JobDefinition

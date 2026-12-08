@@ -43,12 +43,6 @@ instantiate
 > [!NOTE]  
 > You can also install python (for post-processing) using `uv sync` (packages are defined in `pyproject.toml`).
 
-The scripts that build a run's inputs from a GenX solution (every generator and storage file, stand-in wind and
-solar series, and GenX tie limits) are in the `genx-downscale` submodule
-([vsrikrish/genx-downscale](https://github.com/vsrikrish/genx-downscale)). Clone with `git clone
---recurse-submodules`, or run `git submodule update --init` in an existing clone; `uv sync` then installs it as the
-`genx_downscale` package. `runs/genx_lc` was built this way from GenX's least-cost solution (inputs_p3 base study).
-
 # How to run
 
 Run the simulation from the project root folder.
@@ -143,8 +137,8 @@ A test run is available at `runs/test_run`. You can create as many runs as you l
           can go unserved inside a zone whose imports a binding interface limits. The Shed_ units appear among the
           ThermalStandard results
         - thermal_formulation: `"basic_dispatch"` (default; every thermal unit runs at or above Pmin),
-          `"dispatch_no_min"` (continuous, 0 to Pmax) or `"basic_uc"` (on/off binaries). Use one of the last two with
-          a gas fleet from `genx_downscale` (`build` or `gas`)
+          `"dispatch_no_min"` (continuous, 0 to Pmax) or `"basic_uc"` (on/off binaries). Use one of the last two when
+          units should be able to produce nothing in some hours, such as a large gas fleet kept for reliability
         - source_reservation: `false` drops the binary that stops a Source importing and exporting in the same hour
         - solver (`"gurobi"` or `"highs"`), mip_gap, time_limit, threads
         - start_step, max_steps: simulate a window of the year (steps of `interval` hours)
@@ -158,9 +152,9 @@ Besides PowerSimulations' variable files and `optimizer_stats.csv`, each year's 
 true. `scripts/plot_zone_flows.py` draws a week of zone-to-zone flows. For comparing results folders,
 `scripts/compare_runs.py` gives yearly totals side by side, `scripts/shed_compare.py` lists shedding events by zone
 and the interfaces at a limit during shedding, and `scripts/pockets.py` finds the groups of zones that binding limits
-(interfaces and branch ratings) cut off from each other. `scripts/load_vs_genx.py` compares a run's load with a GenX
-case's demand by GenX zone. `batch/` runs sets of jobs on Hopper (the lab's SLURM cluster), Spiedie (Binghamton) and
-AWS Batch (see `batch/README.md`); `scripts/hopper/` holds the one-off Hopper scripts for line ratings and timing.
+(interfaces and branch ratings) cut off from each other. `batch/` runs sets of jobs on Hopper (the lab's SLURM
+cluster), Spiedie (Binghamton) and AWS Batch (see `batch/README.md`); `scripts/hopper/` holds the one-off Hopper
+scripts for line ratings and timing.
 
 Curtailment is available energy that the model did not use. For wind, utility-scale solar and large hydro, available
 energy is the hourly capacity factor times Pmax, and curtailment is that minus dispatch. Distributed solar and small

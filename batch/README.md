@@ -18,22 +18,24 @@ platforms; only the launcher differs.
 ## Spec and manifest
 
 ```
-python batch/manifest.py batch/examples/genx_lc_htp.toml        # writes batch/examples/genx_lc_htp.csv
+python batch/manifest.py batch/examples/test_run.toml        # writes batch/examples/test_run.csv
 ```
 
 `manifest.py`'s docstring lists the spec keys. Each job reads `runs/<run>/config/`, `runs/<run>/simulation.json`, the
 fuel-price file that simulation.json names, and the `*_<year>.csv` files of its series folders (later folders replace
 earlier files of the same name), so a variant can swap one input, such as `tie_limits_<year>.csv`, by adding a
-folder. Paths are relative to the data root: a checkout of this repository on a cluster, or its copy on S3. Folders
-made by `genx_downscale` (a run's `time_series/`) are not in git, so make them on the cluster or copy them there.
+folder. Paths are relative to the data root: a checkout of this repository on a cluster, its copy on S3, or another
+repository that holds its own `runs/` and series folders (set `DATA_ROOT` to that repository and, on a site that runs
+jobs without the container, `CODE_ROOT` to a checkout of this one). Series folders that are not in git have to be made
+on the cluster or copied there.
 
 ## Results
 
 Each job writes to `<RESULTS_ROOT>/<batch>/<run>/<variant>/<climate>/<year>/`:
 
 - `results.nc`: every PowerSimulations table (variables, parameters, expressions) as a (time × component) array,
-  zlib-compressed and lossless. A full year of `runs/genx_lc` packs 738 MB of CSV into a 37 MB file that reads back
-  exactly. `PACK_FLOAT32=1` keeps about 7 significant digits and halves it again.
+  zlib-compressed and lossless. A full year of a 2040 portfolio (about 240 generating and storage units) packed 738 MB of
+  CSV into a 37 MB file that read back exactly. `PACK_FLOAT32=1` keeps about 7 significant digits and halves it again.
 - sienna_ny's own outputs as CSV (`unserved_*`, `ties`, `interfaces`, `curtailment_*`, `co2_*`, `zone_flows`, ...),
   gzipped above 5 MB, with `optimizer_stats.csv`, `timing.json` and `status.json`: 16 MB for the same year.
 - `job.json` (the manifest row, site, host, solver, image, where each series file came from, timings) and
@@ -87,8 +89,8 @@ singularity build ~/containers/sienna_ny-batch.sif docker://ghcr.io/vsrikrish/si
 the data, results and log folders (Spiedie's partition is not yet filled in). From the data root:
 
 ```
-batch/slurm/submit.sh hopper batch/examples/genx_lc_htp.csv
-batch/slurm/submit.sh hopper batch/examples/genx_lc_htp.csv --array=1      # one job again
+batch/slurm/submit.sh hopper batch/examples/test_run.csv
+batch/slurm/submit.sh hopper batch/examples/test_run.csv --array=1      # one job again
 ```
 
 On Hopper a job asks for 2 CPUs (one physical core; SLURM counts each core as two CPUs), 6 GB and 8 hours; a full
@@ -114,8 +116,8 @@ laptop, and AWS advises against Spot for jobs of an hour or more; if reclaims ar
 ```
 aws s3 sync runs/ s3://<bucket>/data/runs/ --exclude "*/output/*"
 aws s3 sync time_series/ s3://<bucket>/data/time_series/
-batch/aws/submit.sh batch/examples/genx_lc_htp.csv s3://<bucket>
-python batch/collect.py --manifest batch/examples/genx_lc_htp.csv --results s3://<bucket>/results
+batch/aws/submit.sh batch/examples/test_run.csv s3://<bucket>
+python batch/collect.py --manifest batch/examples/test_run.csv --results s3://<bucket>/results
 ```
 
 ## On a laptop

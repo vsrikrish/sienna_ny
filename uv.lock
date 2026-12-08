@@ -142,7 +142,6 @@ name = "bee-symp"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
-    { name = "genx-downscale" },
     { name = "ipykernel" },
     { name = "jupyter" },
     { name = "matplotlib" },
@@ -156,7 +155,6 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "genx-downscale", editable = "genx-downscale" },
     { name = "ipykernel", specifier = ">=7.2.0" },
     { name = "jupyter", specifier = ">=1.1.1" },
     { name = "matplotlib", specifier = ">=3.10.8" },
@@ -523,26 +521,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/30/3e/a80a8c077fd798951
 wheels = [
     { url = "https://files.pythonhosted.org/packages/cf/58/8acf1b3e91c58313ce5cb67df61001fc9dcd21be4fadb76c1a2d540e09ed/fqdn-1.5.1-py3-none-any.whl", hash = "sha256:3a179af3761e4df6eb2e026ff9e1a3033d3587bf980a0b1b2e1e5d08d7358014", size = 9121, upload-time = "2021-03-11T07:16:28.351Z" },
 ]
-
-[[package]]
-name = "genx-downscale"
-version = "0.1.0"
-source = { editable = "genx-downscale" }
-dependencies = [
-    { name = "numpy" },
-    { name = "pandas" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "numpy", specifier = ">=1.26" },
-    { name = "openpyxl", marker = "extra == 'xlsx'", specifier = ">=3.1" },
-    { name = "pandas", specifier = ">=2.2" },
-]
-provides-extras = ["xlsx"]
-
-[package.metadata.requires-dev]
-dev = [{ name = "pytest", specifier = ">=8" }]
 
 [[package]]
 name = "h11"

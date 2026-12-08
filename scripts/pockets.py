@@ -9,8 +9,8 @@ pocket. A group is "importing" when the net flow into it over its cut edges is p
 
 By default the branches to IESO, PJM and ISONE are left out. Under DC power flow a path through a neighbor carries a
 fixed share of any transfer between two NY zones, so it cannot route power around a binding NY interface; counting it
-as a connection hides pockets (A+B behind IF_2 in the genx_lc 1983 runs). --through-neighbors keeps those branches
-(cut when IF_IESO_corridor, IF_PJM_corridor or IF_NEISO_corridor binds), for comparison.
+as a connection hides pockets (A+B behind IF_2 in 1983 runs of a 2040 portfolio). --through-neighbors keeps those
+branches (cut when IF_IESO_corridor, IF_PJM_corridor or IF_NEISO_corridor binds), for comparison.
 
 This tests which limits bind, not prices: two zones on opposite sides of a cut need not have different LMPs. With
 price_duals on, scripts/nodal_prices.py gives the prices to check against.

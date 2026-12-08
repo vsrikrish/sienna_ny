@@ -159,8 +159,8 @@ true. `scripts/plot_zone_flows.py` draws a week of zone-to-zone flows. For compa
 `scripts/compare_runs.py` gives yearly totals side by side, `scripts/shed_compare.py` lists shedding events by zone
 and the interfaces at a limit during shedding, and `scripts/pockets.py` finds the groups of zones that binding limits
 (interfaces and branch ratings) cut off from each other. `scripts/load_vs_genx.py` compares a run's load with a GenX
-case's demand by GenX zone. Batch scripts for Hopper, the lab's SLURM cluster, are in
-`scripts/hopper/`.
+case's demand by GenX zone. `batch/` runs sets of jobs on Hopper (the lab's SLURM cluster), Spiedie (Binghamton) and
+AWS Batch (see `batch/README.md`); `scripts/hopper/` holds the one-off Hopper scripts for line ratings and timing.
 
 Curtailment is available energy that the model did not use. For wind, utility-scale solar and large hydro, available
 energy is the hourly capacity factor times Pmax, and curtailment is that minus dispatch. Distributed solar and small

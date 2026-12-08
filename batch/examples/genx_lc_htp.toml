@@ -1,0 +1,20 @@
+# The HTP/VFT sensitivity on runs/genx_lc, 1983 only: GenX tie caps (HTP/VFT at 0) against HTP/VFT fixed at 975 MW.
+# Expand with:  python batch/manifest.py batch/examples/genx_lc_htp.toml
+name = "genx_lc_htp"
+years = [1983]
+climates = ["historical"]
+solver = "site"
+
+[[runs]]
+name = "genx_lc"
+# genx_lc's own series folder: test_run's 1983 historical series, stand-in wind and solar from
+# genx_downscale.series and GenX tie limits from genx_downscale.ties
+series = ["runs/genx_lc/time_series"]
+
+[[variants]]
+name = "base"
+
+[[variants]]
+name = "htp975"
+# the same, with tie_limits_1983.csv from genx_downscale.ties --fixed-cap Source_PJM_HTP_VFT_81=975
+series_add = ["runs/genx_lc/time_series/htp975"]

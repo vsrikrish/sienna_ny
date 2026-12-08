@@ -1,0 +1,20 @@
+# HiGHS against Gurobi on the same full year (runs/genx_lc, 1983), to compare their run times on one platform.
+# Expand with:  python batch/manifest.py batch/examples/solver_timing.toml
+# Submit on Hopper with:  batch/slurm/submit.sh hopper batch/examples/solver_timing.csv
+# submit.sh gives both jobs the same request (one core, SOLVER_THREADS=1), so the comparison is per job slot.
+# Then compare execute_min with:  python batch/collect.py --manifest ... --results ... --table timing.csv
+name = "solver_timing"
+years = [1983]
+climates = ["historical"]
+
+[[runs]]
+name = "genx_lc"
+series = ["runs/genx_lc/time_series"]
+
+[[variants]]
+name = "highs"
+solver = "highs"
+
+[[variants]]
+name = "gurobi"
+solver = "gurobi"

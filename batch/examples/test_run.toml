@@ -1,0 +1,27 @@
+# runs/test_run for 1983, as upstream sienna_ny runs it and with two of this fork's options.
+# Expand with:  python batch/manifest.py batch/examples/test_run.toml
+name = "test_run_options"
+# 1983 is the only year whose series are in the repository; a range such as "1980-2019" needs each year's series
+years = [1983]
+climates = ["historical"]
+solver = "site"
+# every job reads time_series/<climate>/*_<year>.csv (the default series list, written out here)
+series = ["time_series/{climate}"]
+
+[[runs]]
+name = "test_run"
+
+[[variants]]
+name = "base"
+
+[[variants]]
+name = "hard_interfaces"
+# IF_1 to IF_11 as hard limits, with load shed inside a zone when its imports are limited
+options = { internal_interface_slack = false, zonal_shedding = true }
+
+[[variants]]
+name = "dynamic_ratings"
+# interface_ratings_<year>.csv and line_ratings_<year>.csv from preprocessing/make_ratings.py, in a folder of their own
+# (not in the repository: make them first)
+series_add = ["time_series/ratings/{climate}"]
+options = { transmission_ratings = "dynamic" }

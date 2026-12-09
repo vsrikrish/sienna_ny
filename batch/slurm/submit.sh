@@ -2,7 +2,7 @@
 # Submit a batch manifest as SLURM array jobs on a site described by batch/sites/<site>.env.
 #
 # Usage: batch/slurm/submit.sh <site> <manifest.csv> [--array=RANGES] [other sbatch options]
-#   batch/slurm/submit.sh hopper batch/examples/genx_lc_htp.csv
+#   batch/slurm/submit.sh hopper batch/examples/test_run.csv
 #   batch/slurm/submit.sh hopper manifest.csv --array=3,7-9      # resubmit some jobs (ranges from batch/collect.py)
 #
 # Every task runs batch/slurm/job.sbatch on one manifest row; at most THROTTLE run at once. Manifests longer than

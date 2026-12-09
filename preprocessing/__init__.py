@@ -1,4 +1,4 @@
-"""Preprocessing for sienna_ny: weather-driven line ratings and GenX-based tie limits.
+"""Preprocessing for sienna_ny: weather-driven line and interface ratings.
 
-Run modules from the repository root, e.g. `uv run python -m preprocessing.make_line_ratings --help`.
+Run modules from the repository root, e.g. `uv run python -m preprocessing.make_ratings --help`.
 """

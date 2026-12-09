@@ -7,11 +7,11 @@
 Usage: python batch/pack_results.py <results dir> <out dir> [--float32] [--gzip-over-mb 5]
 
 PowerSimulations writes each variable, parameter and expression as a long CSV (DateTime, name, value): 738 MB of the
-791 MB that a full year of runs/genx_lc writes. Each becomes one variable of results.nc with dimensions
-(time, <variable>_component), stored losslessly with zlib and the shuffle filter; the year's 738 MB of tables pack
-into 37 MB. --float32 keeps about 7 significant digits and halves the file again (18 MB). The variable's name is the
-CSV's stem with characters other than letters, digits and underscores replaced by "_"; the original file name is in
-its "source_file" attribute.
+791 MB that a full year of a 2040 portfolio (about 240 generating and storage units) wrote. Each becomes one variable
+of results.nc with dimensions (time, <variable>_component), stored losslessly with zlib and the shuffle filter; the
+year's 738 MB of tables pack into 37 MB. --float32 keeps about 7 significant digits and halves the file again
+(18 MB). The variable's name is the CSV's stem with characters other than letters, digits and underscores replaced by
+"_"; the original file name is in its "source_file" attribute.
 
 Every other file (sienna_ny's own outputs, optimizer_stats.csv, timing.json, status.json) is copied as it is, and CSVs
 larger than --gzip-over-mb are gzipped (pandas reads .csv.gz directly). Subfolders are skipped.

@@ -6,7 +6,7 @@ The manifest is what every platform's launcher reads; a job's row number is its 
 AWS_BATCH_JOB_ARRAY_INDEX). Paths in it are relative to the data root (a checkout of this repository on a cluster, or
 its copy on S3), so one manifest works on every platform.
 
-Spec keys (batch/examples/genx_lc_htp.toml and solver_timing.toml show most of them):
+Spec keys (batch/examples/test_run.toml shows most of them):
   name       batch name; results go to <results root>/<name>/<run>/<variant>/<climate>/<year>/
   years      a list, or "first-last"
   climates   list of climate scenarios (default ["historical"]); {climate}, {run} and {year} in a series path are

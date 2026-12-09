@@ -9,6 +9,5 @@ __pycache__/
 # Simulation results, logs and solver files
 runs/*/output/
 
-# A run's own series folder (TIMESERIES_DIR), e.g. stand-in wind and solar series from genx_downscale.series and
-# GenX tie limits from genx_downscale.ties; both commands rewrite it in seconds
+# A run's own series folder (TIMESERIES_DIR), written by the scripts that build the run
 runs/*/time_series/

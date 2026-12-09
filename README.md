@@ -43,6 +43,12 @@ instantiate
 > [!NOTE]  
 > You can also install python (for post-processing) using `uv sync` (packages are defined in `pyproject.toml`).
 
+The load model is a submodule, `ny-load-model/` ([vsrikrish/ny-load-model](https://github.com/vsrikrish/ny-load-model)).
+It writes the baseline, residential and commercial load series and their configs from zonal temperature; it has no EV
+component yet. Clone with `git clone --recurse-submodules`, or run `git submodule update --init` in an existing clone;
+`uv sync` then installs it as the `ny_load_model` package. The load series in `time_series/historical` are still
+upstream's.
+
 # How to run
 
 Run the simulation from the project root folder.

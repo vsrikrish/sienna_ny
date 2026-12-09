@@ -4,7 +4,8 @@
 #   new:  dynamic ratings, hourly tie limits, hard internal interfaces, zonal shedding, interface_penalty 5000 $/MWh.
 #
 # Inputs for the new case, in time_series/historical/:
-#   interface_ratings_1983.csv, line_ratings_1983.csv   scripts/hopper/ratings_tgw.sbatch (--array=1983 historical <TGW directory>)
+#   interface_ratings_1983.csv, line_ratings_1983.csv   from scripts/hopper/ratings_tgw.sbatch
+#                         (--array=1983 historical <TGW directory>)
 #   tie_limits_1983.csv   hourly import and export caps per Source (MW columns <Source>_import, <Source>_export),
 #                         made outside this repository (the runs that use it set "tie_limits": "hourly")
 #

@@ -131,8 +131,8 @@ A test run is available at `runs/test_run`. You can create as many runs as you l
           the ratings of the lines that have their own rating (three border lines) by hourly ratios in
           `interface_ratings_<YEAR>.csv` and `line_ratings_<YEAR>.csv` (in `time_series/<CLIMATE_SCENARIO>`, from
           `preprocessing/make_ratings.py`)
-        - tie_limits: `"static"` or `"genx"`. `"genx"` sets hourly import and export caps per Source from
-          `tie_limits_<YEAR>.csv` (GenX flows, from `python -m genx_downscale.ties`)
+        - tie_limits: `"static"` or `"hourly"`. `"hourly"` sets hourly import and export caps per Source from
+          `tie_limits_<YEAR>.csv` (MW columns `<Source>_import` and `<Source>_export`)
         - export_price: what an export earns, $/MWh (default 0.01, so the model exports only output it cannot use in
           NY). The run warns if it is above the cheapest import price, because the model could then import power and
           export it again for a profit, to the same neighbor or another, up to the Source caps and transmission limits

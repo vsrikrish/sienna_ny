@@ -94,7 +94,7 @@ export_price         = get(config, "export_price", 0.01)
 
 transmission_ratings in ("static", "dynamic") || error("transmission_ratings must be \"static\" or \"dynamic\"")
 export_price isa Real && export_price >= 0 || error("export_price must be a non-negative number (\$/MWh)")
-tie_limits_mode in ("static", "genx") || error("tie_limits must be \"static\" or \"genx\"")
+tie_limits_mode in ("static", "hourly") || error("tie_limits must be \"static\" or \"hourly\"")
 haskey(THERMAL_FORMULATIONS, thermal_formulation) ||
     error("thermal_formulation must be one of $(sort(collect(keys(THERMAL_FORMULATIONS))))")
 if !internal_slack && !zonal_shedding
@@ -572,8 +572,8 @@ if transmission_ratings == "dynamic"
         @warn "No $(f_line): line ratings stay static"
     end
 end
-if tie_limits_mode == "genx"
-    println("Attaching GenX tie limits...")
+if tie_limits_mode == "hourly"
+    println("Attaching hourly tie limits...")
     f_tie = joinpath(ENV["TIMESERIES_DIR"], "tie_limits_$(sim_year).csv")
     attach_tie_limits!(sys, f_tie, source_static)
     tie_caps = read_hourly_csv(f_tie)

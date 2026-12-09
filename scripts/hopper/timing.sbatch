@@ -1,7 +1,7 @@
 #!/bin/bash
 # Timing with Gurobi for one full year (1983, historical) of two cases:
 #   base: upstream sienna_ny's model (none of this fork's options set);
-#   new:  dynamic ratings, GenX ties, hard internal interfaces, zonal shedding, interface_penalty 5000 $/MWh.
+#   new:  dynamic ratings, hourly tie limits, hard internal interfaces, zonal shedding, interface_penalty 5000 $/MWh.
 #
 # Inputs for the new case, in time_series/historical/:
 #   interface_ratings_1983.csv, line_ratings_1983.csv   scripts/hopper/ratings_tgw.sbatch (--array=1983 historical)
@@ -44,7 +44,7 @@ ln -sfn "$PROJECT_DIR/runs/$SOURCE_RUN/config" "$RUN_DIR/config"
 
 case "$CASE" in
     base) OPTIONS='{}' ;;
-    new)  OPTIONS='{"transmission_ratings": "dynamic", "tie_limits": "genx", "internal_interface_slack": false,
+    new)  OPTIONS='{"transmission_ratings": "dynamic", "tie_limits": "hourly", "internal_interface_slack": false,
                     "zonal_shedding": true, "interface_penalty": 5000}' ;;
 esac
 jq --argjson o "$OPTIONS" --argjson t "$THREADS" \

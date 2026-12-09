@@ -8,9 +8,9 @@ Writes to --out-dir (normally the climate's time_series directory), for year lab
 Each CSV has a `datetime` column on sienna_ny's 2019 calendar. See preprocessing/ratings.py for the method.
 
 Examples (from the repository root):
-  # TGW on Hopper, historical 1983
+  # TGW, historical 1983 (<TGW directory> holds one folder per experiment)
   python -m preprocessing.make_ratings --grid runs/test_run/config/grid --out-dir time_series/historical \\
-      --source tgw --source-arg root=/home/shared/vs498_0001/im3_hyperfacets_tgw \\
+      --source tgw --source-arg root=<TGW directory> \\
       --source-arg scenario_years=historical_1980_2019 --year 1983
   # TGW rcp85cooler: weather year 2023 is the warmed 1983; write it under the run's year label
   python -m preprocessing.make_ratings ... --source-arg scenario_years=rcp85cooler_2020_2059 --year 2023 --label 1983

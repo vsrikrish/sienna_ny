@@ -2,7 +2,7 @@
 
 Directory layout as used in srikrishnan-lab/acorn-julia (`generate_tgw_filelist`):
   <root>/<scenario>_<first>_<last>/hourly/tgw_wrf_<scenario>_hourly_<year>*.nc
-e.g. root=/home/shared/vs498_0001/im3_hyperfacets_tgw, scenario_years="historical_1980_2019".
+e.g. scenario_years="historical_1980_2019", with root the directory that holds the experiments' folders.
 
 Variables read: T2 (K), U10 and V10 (m/s; grid-relative, but only the speed is used), SWDOWN (W/m2), on the WRF
 mass grid (XLAT, XLONG). Times come from the WRF `Times` character variable, or from `XTIME`/`Time` if decoded.

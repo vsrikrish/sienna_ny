@@ -319,8 +319,10 @@ from the weather, not the capacity.
 > the year 2000 reads the `_2000.csv` files and labels their hours with 2019 timestamps, so for the model it is always
 > 2019.
 
-The load model in `ny-load-model/` also writes the load configs (`config/load/`). Its series are already at the size
-each scenario needs, so a run that uses them sets `load_scaling` to 1.0 for `base`, `res` and `com` (see
+The load model in `ny-load-model/` also writes the load configs (`config/load/`). Its baseline series are at the load
+level of its last training year (2019 with the commands in its README), so `load_scaling` 1.0 for `base` keeps that
+level. It writes the residential and commercial series either with the electrification level built in, with
+`load_scaling` 1.0 for `res` and `com`, or at full adoption (level 1), with the levels in `load_scaling` (see
 `ny-load-model/README.md`).
 
 ### Outputs

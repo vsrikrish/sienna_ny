@@ -4,7 +4,7 @@
   "horizon": 48,
   "interval": 24,
   "base_power": 100,
-  "load_scaling": {"base":1.1014 ,"res":0.0760,"com":0.1000,"ev":0.2166},
+  "load_scaling": {"base":1.0,"res":0.0760,"com":0.1000,"ev":0.2166},
   "interconnect_prices": {"PJM":50.0,"NEISO":50.0,"IESO":50.0,"HQ":50.0},
   "load_shed_penalty": 5000,
   "fuel_price_file": "time_series/fuelPriceWeekly_2023.csv"

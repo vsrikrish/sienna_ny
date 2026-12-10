@@ -302,7 +302,9 @@ A run's series are in `time_series/<CLIMATE_SCENARIO>`, where the climate scenar
 `rcp45cooler`, `rcp45hotter`, `rcp85cooler` and `rcp85hotter`; each scenario changes the weather, so each has its own
 series. Each weather year has these files:
 
-- `hydro_<YEAR>.csv`, `solar_<YEAR>.csv` and `wind_<YEAR>.csv`: renewable output, by generator;
+- `hydro_<YEAR>.csv`, `solar_<YEAR>.csv` and `wind_<YEAR>.csv`: renewable output, by generator. The large hydro
+  series (the Niagara and St. Lawrence plants) come from collaborators' process-based model, which includes the
+  treaty and operating limits on New York's withdrawals;
 - `load_baseline_<YEAR>.csv`, `load_resstock_<YEAR>.csv`, `load_comstock_<YEAR>.csv` and `load_ev_<YEAR>.csv`: the
   four load components, by zone;
 - for the options that use them, `interface_ratings_<YEAR>.csv` and `line_ratings_<YEAR>.csv`, written by

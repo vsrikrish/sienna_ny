@@ -11,6 +11,7 @@
 #
 # Submit from the repository root on Hopper (logs/ must exist):
 #   mkdir -p logs
+#   module load gurobi/13.0.0                                # sets GRB_LICENSE_FILE, which the job inherits
 #   sbatch --array=0-1 scripts/hopper/timing.sbatch          # 0: base, 1: new
 #
 # Each task writes runs/timing_<case>/output/1983/.../results/, including timing.json (build and execute wall time,
@@ -26,6 +27,7 @@
 #SBATCH --time=48:00:00
 #SBATCH --output=logs/%x_%A_%a.out
 set -euo pipefail
+: "${GRB_LICENSE_FILE:?load the Gurobi module (module load gurobi/13.0.0) before sbatch}"
 
 CASES=(base new)
 CASE="${CASES[${SLURM_ARRAY_TASK_ID:?submit as an array job: --array=0-1}]}"

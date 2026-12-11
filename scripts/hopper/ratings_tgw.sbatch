@@ -1,11 +1,12 @@
 #!/bin/bash
 # Hourly interface and line rating ratios from TGW weather, one ACORN year per array task.
 #
-# Submit from the repository root on Hopper (logs/ must exist):
+# Submit from the repository root on Hopper (logs/ must exist). The array index is the ACORN year minus 1900, since
+# SLURM rejects indices at or above its MaxArraySize (1001 by default):
 #   mkdir -p logs
-#   sbatch --array=1983 scripts/hopper/ratings_tgw.sbatch historical <TGW directory>          # the test year
-#   sbatch --array=1982-2018%10 scripts/hopper/ratings_tgw.sbatch historical <TGW directory>
-#   sbatch --array=1982-2018%10 scripts/hopper/ratings_tgw.sbatch rcp85cooler <TGW directory>
+#   sbatch --array=83 scripts/hopper/ratings_tgw.sbatch historical <TGW directory>          # 1983, the test year
+#   sbatch --array=82-118%10 scripts/hopper/ratings_tgw.sbatch historical <TGW directory>   # 1982-2018
+#   sbatch --array=82-118%10 scripts/hopper/ratings_tgw.sbatch rcp85cooler <TGW directory>
 #
 # Writes time_series/<climate>/interface_ratings_<year>.csv, line_ratings_<year>.csv, ratings_<year>_branches.csv and
 # ratings_<year>_summary.csv, named by the ACORN year (1982-2018). TGW's rcp85cooler run replays the 1980-2019 weather
@@ -25,7 +26,8 @@ set -euo pipefail
 CLIMATE="${1:?give the climate: historical or rcp85cooler}"
 RUN="${RUN:-test_run}"
 TGW_ROOT="${2:?give the TGW directory, which holds one folder per experiment}"
-LABEL="${SLURM_ARRAY_TASK_ID:?submit as an array job, e.g. --array=1983}"
+INDEX="${SLURM_ARRAY_TASK_ID:?submit as an array job, e.g. --array=83 for 1983}"
+LABEL=$((1900 + INDEX))
 
 case "$CLIMATE" in
     historical)  SCENARIO_YEARS=historical_1980_2019;  WEATHER_YEAR=$LABEL ;;

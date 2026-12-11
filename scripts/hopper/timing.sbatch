@@ -57,4 +57,8 @@ jq --argjson o "$OPTIONS" --argjson t "$THREADS" \
 
 echo "case $CASE, $THREADS solver threads, config:"
 cat "$RUN_DIR/simulation.json"
+# Hopper's gcc 9.3 module puts an old libgfortran on LD_LIBRARY_PATH, which Julia's HDF5 library cannot use
+# ("GFORTRAN_10 not found"). Julia brings its own compiler libraries and Gurobi.jl its own Gurobi library, so
+# Julia needs nothing from it; GRB_LICENSE_FILE is all it takes from the Gurobi module.
+unset LD_LIBRARY_PATH
 julia "$PROJECT_DIR/src/FULL_SIMULATION.jl" "$RUN_DIR/simulation.json" 1983

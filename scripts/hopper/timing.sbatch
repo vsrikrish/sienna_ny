@@ -5,7 +5,7 @@
 #
 # Inputs for the new case, in time_series/historical/:
 #   interface_ratings_1983.csv, line_ratings_1983.csv   from scripts/hopper/ratings_tgw.sbatch
-#                         (--array=1983 historical <TGW directory>)
+#                         (--array=83 historical <TGW directory>)
 #   tie_limits_1983.csv   hourly import and export caps per Source (MW columns <Source>_import, <Source>_export),
 #                         made outside this repository (the runs that use it set "tie_limits": "hourly")
 #
